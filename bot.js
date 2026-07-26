@@ -28,19 +28,26 @@ bot.on("channel_post", async (msg) => {
     if (line.trim()) name = line.trim();
   }
   if (!section || !name || !msg.document) return;
+
   const fileId = msg.document.file_id;
-  const fileType = msg.document.mime_type?.includes("pdf") ? "pdf" : "doc";
+  const mimeType = msg.document.mime_type || "";
+  let fileType = "doc";
+  if (mimeType.includes("pdf")) fileType = "pdf";
+  else if (mimeType.includes("zip") || mimeType.includes("x-zip") || mimeType.includes("compressed")) fileType = "zip";
+  else if (mimeType.includes("exe") || mimeType.includes("x-msdownload")) fileType = "exe";
+
   const fileSize = msg.document.file_size ? (msg.document.file_size / (1024 * 1024)).toFixed(1) + " MB" : "";
   const fileLink = await bot.getFileLink(fileId);
+
   await db.collection("files").add({
     name, url: fileLink, size: fileSize, type: fileType, section,
     date: new Date().toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }),
     createdAt: Date.now(),
   });
-  console.log(`✅ Added: ${name} → ${section}`);
+
+  console.log(`✅ Added: ${name} → ${section} (${fileType})`);
 });
 
-// Keep alive HTTP server for Render
 const PORT = process.env.PORT || 3000;
 http.createServer((req, res) => res.end("WiredIn Bot is alive!")).listen(PORT, () => {
   console.log(`Keep-alive server on port ${PORT}`);
